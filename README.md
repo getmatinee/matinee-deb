@@ -61,11 +61,21 @@ When a build fails, the unpacked source tree and the dpkg-buildpackage debris st
 
 `.github/workflows/build.yml` runs on pushes to `dev` and `main`, on pull requests to `dev`, on `v*` tags and by hand. It runs the same build.sh over the full matrix, bookworm, trixie and noble on amd64 and arm64, with the arm64 jobs on native `ubuntu-24.04-arm` runners. The ffmpeg cache travels through actions/cache with a per-run key and a restore-keys prefix, so every job restores the newest cache and saves an updated one. A branch build packages the release named in `VERSION` and keeps the result as a workflow artifact, so the tag of that release must exist in matinee-server and matinee-web. Every run then installs the packages in fresh systemd containers with `tests/install.sh`, creates an account and plays media, once on SQLite and once on PostgreSQL. `sudo tests/install.sh bookworm out` runs the same test on your own build and needs Podman. On a tag push, the release job attaches the DEBs and a `SHA256SUMS` file to the GitHub release. The release sequence is described under Versioning.
 
-The packages are not signed. build.sh runs `dpkg-buildpackage -us -uc`, and the workflow has no signing step.
+The packages on the GitHub release are not signed. build.sh runs `dpkg-buildpackage -us -uc`, and the workflow has no signing step. The release carries `provenance.jsonl`, which proves that this workflow built the files, and the package repository checks it before it publishes them.
 
 ## Installing
 
-On the target machine:
+The package repository <https://repo.swissmakers.ch/matinee/> has the same packages with signed metadata and updates through `apt upgrade`. For Debian 13, and with `bookworm` or `noble` instead of `trixie` for Debian 12 and Ubuntu 24.04:
+
+```
+install -d /etc/apt/keyrings
+curl -fsSL -o /etc/apt/keyrings/matinee.asc https://repo.swissmakers.ch/matinee/matinee.asc
+curl -fsSL -o /etc/apt/sources.list.d/matinee.sources https://repo.swissmakers.ch/matinee/trixie.sources
+apt update
+apt install matinee-server matinee-web
+```
+
+To install the files of a release or of your own build instead:
 
 ```
 apt install ./matinee-server_*.deb ./matinee-web_*.deb
