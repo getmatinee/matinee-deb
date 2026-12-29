@@ -1,0 +1,4 @@
+usr/libexec/matinee/matinee-server
+usr/lib/matinee/ffmpeg
+etc/matinee
+usr/bin/matinee-db-setup

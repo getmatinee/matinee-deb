@@ -1,0 +1,37 @@
+#!/bin/sh
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+#
+# Creates the matinee user and its directories, restricts the configuration to the service group and fills an empty JWT_SECRET
+
+set -e
+
+if [ "$1" = "configure" ]; then
+    for group in video render; do
+        if ! getent group "$group" >/dev/null; then
+            addgroup --system "$group"
+        fi
+    done
+    if ! getent passwd matinee >/dev/null; then
+        adduser --system --group --home /var/lib/matinee --no-create-home matinee
+    fi
+    for dir in /var/lib/matinee /var/lib/matinee/metadata /var/lib/matinee/branding \
+        /var/lib/matinee/plugins /var/lib/matinee/cuda-cache \
+        /var/cache/matinee /var/cache/matinee/hls; do
+        mkdir -p "$dir"
+        chown matinee:matinee "$dir"
+        chmod 0750 "$dir"
+    done
+    chown root:matinee /etc/matinee/matinee.conf
+    chmod 0640 /etc/matinee/matinee.conf
+    if grep -q '^JWT_SECRET=$' /etc/matinee/matinee.conf; then
+        secret="$(tr -dc 'a-f0-9' < /dev/urandom | head -c 64)"
+        sed -i "s|^JWT_SECRET=$|JWT_SECRET=$secret|" /etc/matinee/matinee.conf
+    fi
+    echo "Set MEDIA_PATH in /etc/matinee/matinee.conf, then:"
+    echo "  systemctl enable --now matinee-server matinee-web"
+fi
+
+#DEBHELPER#

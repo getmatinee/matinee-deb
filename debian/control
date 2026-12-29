@@ -1,0 +1,31 @@
+Source: matinee
+Section: video
+Priority: optional
+Maintainer: Michael André Reber <feedback@get-matinee.com>
+Build-Depends: debhelper-compat (= 13), zstd
+Standards-Version: 4.6.2
+Homepage: https://github.com/getmatinee/matinee
+
+Package: matinee-server
+Architecture: amd64 arm64
+Depends: adduser,
+         ${shlibs:Depends},
+         ${misc:Depends}
+Suggests: postgresql (>= 15)
+Description: self-hosted media server, API server with bundled FFmpeg
+ The Matinee backend. It serves the REST API and handles transcoding,
+ library scanning and metadata. Bundles Matinee's patched FFmpeg (pause
+ support, NVDEC/NVENC, CUDA filters, VAAPI, tone mapping) under
+ /usr/lib/matinee/ffmpeg, off the system PATH, so it never conflicts with
+ a distro ffmpeg. Uses an embedded SQLite database at
+ /var/lib/matinee/matinee.db by default. Set DATABASE_URL to use
+ PostgreSQL 15 or newer instead. matinee-db-setup provisions a local one.
+
+Package: matinee-web
+Architecture: amd64 arm64
+Depends: matinee-server (= ${binary:Version}),
+         ${shlibs:Depends},
+         ${misc:Depends}
+Description: self-hosted media server, web interface
+ The Matinee web interface, served by a bundled Node.js runtime on port
+ 3000.

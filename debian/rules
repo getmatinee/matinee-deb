@@ -1,0 +1,43 @@
+#!/usr/bin/make -f
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+#
+# NODE_TARBALL and FFMPEG_TARBALL are absolute paths from build.sh, which caches the hours-long ffmpeg compile
+
+export CGO_ENABLED = 0
+export NEXT_TELEMETRY_DISABLED = 1
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	cd matinee-server && go build -trimpath -buildvcs=false -o matinee-server ./cmd/server
+	mkdir -p debian/node
+	tar --no-same-owner -xf $(NODE_TARBALL) --strip-components=1 -C debian/node
+	cd matinee-web && PATH="$(CURDIR)/debian/node/bin:$$PATH" npm ci \
+		&& PATH="$(CURDIR)/debian/node/bin:$$PATH" npm run build
+
+# The service entrypoints install under /usr/libexec to match the RPM layout that SELinux labeling requires
+override_dh_auto_install:
+	install -D -m 0755 matinee-server/matinee-server debian/tmp/usr/libexec/matinee/matinee-server
+	sh matinee-web/scripts/install-standalone.sh debian/tmp/usr/lib/matinee/web
+	rm -rf debian/tmp/usr/lib/matinee/web/node_modules/@img/*musl*
+	install -D -m 0755 debian/node/bin/node debian/tmp/usr/libexec/matinee/node
+	mkdir -p debian/tmp/usr/lib/matinee/ffmpeg
+	tar --no-same-owner --zstd -xf $(FFMPEG_TARBALL) -C debian/tmp/usr/lib/matinee/ffmpeg
+	install -D -m 0640 debian/matinee.conf debian/tmp/etc/matinee/matinee.conf
+	install -D -m 0755 debian/matinee-db-setup debian/tmp/usr/bin/matinee-db-setup
+
+override_dh_installsystemd:
+	dh_installsystemd --no-start
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+
+# dwz chokes on the Go binary and the prebuilt node payload, so we skip it
+override_dh_dwz:
+
+# Tests run in the component repos, not at package build time
+override_dh_auto_test:

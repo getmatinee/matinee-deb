@@ -1,0 +1,18 @@
+#!/bin/sh
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+#
+# Purge removes the caches and trickplay previews the server regenerates and leaves the rest of /var/lib/matinee to the admin
+
+set -e
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/cache/matinee /var/lib/matinee/cuda-cache /var/lib/matinee/metadata/trickplay /var/lib/matinee/metadata/thumbs
+    if [ -d /var/lib/matinee ]; then
+        echo "The database, plugins and artwork stay in /var/lib/matinee. Delete that directory to remove them."
+    fi
+fi
+
+#DEBHELPER#

@@ -1,0 +1,8 @@
+cache/
+out/
+SOURCES/
+build-area/
+*.log
+.DS_Store
+.idea/
+.vscode/
