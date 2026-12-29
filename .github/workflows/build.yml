@@ -91,10 +91,11 @@ jobs:
       - uses: actions/download-artifact@v8.0.1
         with:
           path: artifacts
+      # GitHub publishes the ~ of a file name as a dot, and the checksums have to name the files as people download them
       - name: Checksum release packages
         run: |
           cd artifacts
-          find . -type f -name '*.deb' -print0 | sort -z | xargs -0 sha256sum | sed -E 's#  .*/#  #' > SHA256SUMS
+          find . -type f -name '*.deb' -print0 | sort -z | xargs -0 sha256sum | sed -E 's#  .*/#  #; s#~#.#' > SHA256SUMS
       - uses: softprops/action-gh-release@v3.0.3
         with:
           files: |
